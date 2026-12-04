@@ -5,6 +5,8 @@ Used later to turn Heston prices into an implied-volatility smile.
 
 from __future__ import annotations
 
+from typing import cast
+
 import numpy as np
 from scipy.optimize import brentq
 
@@ -32,6 +34,6 @@ def implied_vol(
         return float(bs_price(S0, K, T, r, sigma, q, option_type)) - price
 
     try:
-        return brentq(objective, lo, hi, xtol=1e-10)
+        return cast(float, brentq(objective, lo, hi, xtol=1e-10))
     except ValueError:
         return float(np.nan)

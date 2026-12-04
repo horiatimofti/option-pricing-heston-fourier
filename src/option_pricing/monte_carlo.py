@@ -33,7 +33,7 @@ class MCResult:
     @property
     def ci(self) -> tuple[float, float]:
         """Two-sided normal-approximation confidence interval."""
-        z = norm.ppf(0.5 + self.confidence / 2)
+        z = float(norm.ppf(0.5 + self.confidence / 2))
         return self.price - z * self.std_error, self.price + z * self.std_error
 
 

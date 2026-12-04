@@ -29,8 +29,9 @@ def test_call_bounds():
 @pytest.mark.parametrize("antithetic", [False, True])
 def test_mc_matches_analytical(option_type, antithetic):
     exact = bs_price(S0, K, T, r, sigma, q, option_type)
-    res = bs_mc_price(S0, K, T, r, sigma, q, option_type, n_paths=400_000,
-                      antithetic=antithetic, seed=42)
+    res = bs_mc_price(
+        S0, K, T, r, sigma, q, option_type, n_paths=400_000, antithetic=antithetic, seed=42
+    )
     # Within 4 standard errors (fails by chance with prob. ~6e-5)
     assert abs(res.price - exact) < 4 * res.std_error
 

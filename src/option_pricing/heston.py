@@ -21,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-from numpy.typing import ArrayLike
+from numpy.typing import ArrayLike, NDArray
 
 
 @dataclass(frozen=True)
@@ -49,7 +49,7 @@ def heston_char_func(
     r: float,
     params: HestonParams,
     q: float = 0.0,
-) -> np.ndarray:
+) -> NDArray[np.complex128]:
     """Characteristic function of ln S_T under Q:  phi(u) = E[exp(i u ln S_T)].
 
     ``u`` may be complex (Carr–Madan evaluates phi at v - (alpha + 1) i).
