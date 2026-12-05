@@ -36,6 +36,7 @@ results.
 | Heston characteristic function ("little Heston trap" form) | φ(0) = 1, martingale condition, long-maturity continuity |
 | Heston pricing by Carr–Madan FFT | Direct (Gil-Pelaez) integration, Black–Scholes limit, put–call parity |
 | Heston Monte Carlo (full-truncation Euler) | Agreement with the Fourier price within its confidence interval |
+| Greeks: closed form (Black–Scholes), finite differences of the FFT price (Heston), pathwise Monte Carlo delta | Finite differences, call–put relations, Black–Scholes limit, Monte Carlo within its confidence interval |
 | Interactive Streamlit demo | Prices, implied-volatility smile, Monte Carlo uncertainty and convergence |
 
 ## Key results
@@ -91,6 +92,20 @@ Strikes 80–120 (9 strikes), damping α = 1.5. Direct integration of the same s
 ATM call, Fourier reference price **10.0555**. Each row averages 10 independent runs of 400,000 antithetic paths (full-truncation Euler). The bias shrinks as the time step falls; with few steps it is many times the statistical error, which a single run's confidence interval would not reveal.
 <!-- results:heston_mc:end -->
 
+### Greeks
+
+![Delta and gamma under Black–Scholes and Heston](reports/figures/greeks.png)
+
+<!-- results:greeks:start -->
+| Greek | Black–Scholes (σ = 20%) | Heston (FFT, finite differences) | Heston (pathwise Monte Carlo) |
+|---|---:|---:|---:|
+| Delta | 0.6368 | 0.7382 | 0.7384 ± 0.0006 |
+| Gamma | 0.0188 | 0.0168 | n/a |
+| Vega (per 1.00 of vol) | 37.52 | 18.20 | n/a |
+
+ATM call, same base case as above. The Heston delta is higher: with ρ < 0 the implied volatility at a fixed strike rises with the spot (the skew moves with moneyness), which adds a vega effect to the pure spot sensitivity. Heston vega is the sensitivity to the initial volatility √v₀; because variance reverts towards θ, it is smaller than the Black–Scholes vega. The Monte Carlo delta (400,000 antithetic paths, 200 time steps) is shown ± one standard error.
+<!-- results:greeks:end -->
+
 ## Methods
 
 A summary; the derivations are worked through step by step in the
@@ -141,6 +156,18 @@ $v_t^+ = \max(v_t, 0)$ is used in the drift and diffusion. The estimator therefo
 statistical error, reported by the standard error, and time-discretisation bias, which the
 standard error does not capture and which is measured against the Fourier price.
 
+**Greeks.** Black–Scholes delta, gamma, vega, theta and rho are computed in closed form. Heston
+has no closed-form Greeks, so delta and gamma come from central finite differences of the FFT
+price in $S_0$, and vega from a central difference in the initial volatility $\sqrt{v_0}$; the
+Fourier price is accurate to about $10^{-7}$, so the differences are accurate to several digits.
+Monte Carlo delta uses the pathwise method: given the simulated path, $S_T$ is proportional to
+$S_0$, so $\partial S_T/\partial S_0 = S_T/S_0$ and
+
+$$\Delta_{\text{call}} = e^{-rT}\,\mathbb{E}\!\left[\mathbf{1}_{\{S_T > K\}}\,\frac{S_T}{S_0}\right],$$
+
+estimated from the same paths as the price and reported with its standard error. Gamma has no
+pathwise estimator, because the derivative of the payoff is a step function.
+
 ## Validation
 
 How correctness is checked ([`tests/`](tests/), run automatically on every push):
@@ -159,6 +186,13 @@ How correctness is checked ([`tests/`](tests/), run automatically on every push)
 - The Carr–Madan FFT agrees with the direct-integration price to within $10^{-4}$.
 - Heston prices satisfy put–call parity and the no-arbitrage bounds, and negative correlation
   gives a downward implied-volatility skew.
+- Black–Scholes Greeks match finite differences of the closed-form price, and satisfy the
+  call–put relations (e.g. $\Delta_{\text{call}} - \Delta_{\text{put}} = e^{-qT}$).
+- Heston Greeks reduce to the Black–Scholes Greeks as $\xi \to 0$; the Heston vega then equals
+  the Black–Scholes vega scaled by $(1 - e^{-\kappa T})/(\kappa T)$, because only the initial
+  variance is bumped and it decays towards $\theta$.
+- The pathwise Monte Carlo delta agrees with the finite-difference delta within its confidence
+  interval, under both models.
 - Heston Monte Carlo matches the forward $S_0e^{(r-q)T}$ and agrees with the Fourier price within
   4 standard errors plus a small allowance for time-discretisation bias.
 
@@ -183,6 +217,7 @@ src/option_pricing/
   heston.py            Heston parameters and characteristic function
   fourier.py           Carr–Madan FFT and direct-integration (Gil-Pelaez) pricing
   heston_mc.py         Heston Monte Carlo, full-truncation Euler
+  greeks.py            Greeks: closed form, finite differences, pathwise Monte Carlo
 tests/                 correctness tests
 scripts/               make_figures.py: reproduces every figure and table in this README
 notebooks/             walkthrough notebooks: mathematics, code and results
