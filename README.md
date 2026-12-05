@@ -19,22 +19,24 @@ where does it break down?** Two comparisons are kept strictly separate:
 
 ## Walkthrough notebooks
 
-The project is presented as a series of notebooks that explain the mathematics, run the tested
-code from `src/`, and show the results. Start here:
+The notebooks explain the mathematics step by step, run the tested code from `src/` and show the
+results.
 
 | # | Notebook | Covers |
 |---|---|---|
 | 01 | [Black–Scholes: closed form and Monte Carlo](notebooks/01_black_scholes_and_monte_carlo.ipynb) | Risk-neutral valuation, Itô's lemma, the pricing formula, Monte Carlo error, antithetic variates, confidence-interval coverage, implied volatility |
+| 02 | [Heston: stochastic volatility and Fourier pricing](notebooks/02_heston_and_fourier_pricing.ipynb) | The Heston model and Feller condition, the characteristic function and the "little Heston trap", Carr–Madan FFT, checks against Gil-Pelaez integration, Monte Carlo discretisation bias, the implied-volatility smile |
 
-## Status
+## What is implemented
 
-| Step | Component | Status |
-|---|---|---|
-| 1 | Black–Scholes analytical price (calls, puts) | ✅ Done, tested |
-| 2 | Black–Scholes Monte Carlo: standard error, confidence intervals, antithetic variates | ✅ Done, tested |
-| 3 | Heston pricing via Carr–Madan FFT | In progress |
-| 4 | Heston Monte Carlo, compared with FFT | In progress |
-| 5 | Interactive demo (prices, implied-vol smile, MC uncertainty, convergence) | Black–Scholes part done |
+| Component | Validation |
+|---|---|
+| Black–Scholes closed-form prices (calls, puts) and implied volatility | Textbook value, put–call parity |
+| Black–Scholes Monte Carlo with standard errors, confidence intervals and antithetic variates | Agreement with the closed form, 1/√n error scaling, CI coverage |
+| Heston characteristic function ("little Heston trap" form) | φ(0) = 1, martingale condition, long-maturity continuity |
+| Heston pricing by Carr–Madan FFT | Direct (Gil-Pelaez) integration, Black–Scholes limit, put–call parity |
+| Heston Monte Carlo (full-truncation Euler) | Agreement with the Fourier price within its confidence interval |
+| Interactive Streamlit demo | Prices, implied-volatility smile, Monte Carlo uncertainty and convergence |
 
 ## Key results
 
@@ -46,21 +48,53 @@ typed by hand.
 <!-- results:bs:start -->
 | Paths n | Plain SE | Antithetic SE | Variance reduction | Run time (plain) | 95% CI coverage |
 |---:|---:|---:|---:|---:|---:|
-| 1,000 | 0.4389 | 0.3447 | 1.62× | 0.1 ms | 95.3% |
-| 10,000 | 0.1462 | 0.1017 | 2.06× | 0.1 ms | 94.5% |
-| 100,000 | 0.0465 | 0.0329 | 1.99× | 1.1 ms | – |
-| 1,000,000 | 0.0147 | 0.0104 | 2.00× | 13.0 ms | – |
+| 1,000 | 0.4389 | 0.3447 | 1.62× | 0.2 ms | 95.3% |
+| 10,000 | 0.1462 | 0.1017 | 2.06× | 0.2 ms | 94.5% |
+| 100,000 | 0.0465 | 0.0329 | 1.99× | 2.0 ms | – |
+| 1,000,000 | 0.0147 | 0.0104 | 2.00× | 34.1 ms | – |
 
 Analytical price: **10.4506**. Coverage is the share of 1000 independent runs whose 95% confidence interval contains the analytical price (should be close to 95%). Run times are single-threaded and only indicative.
 <!-- results:bs:end -->
 
-### Heston: Fourier vs Monte Carlo
+### Heston: the implied-volatility smile
 
-*In progress.*
+![Heston implied-volatility smile](reports/figures/heston_smile.png)
+
+Negative spot–vol correlation makes falling prices coincide with rising volatility, which fattens
+the left tail and produces the downward skew seen in equity options. Black–Scholes, with one
+constant volatility, cannot produce any smile.
+
+### Heston: Carr–Madan FFT vs direct integration
+
+<!-- results:heston_fft:start -->
+| FFT points N | Grid spacing η | Max abs error vs integration | Run time (FFT) |
+|---:|---:|---:|---:|
+| 256 | 0.25 | 2.0e-02 | 0.7 ms |
+| 1,024 | 0.25 | 3.4e-05 | 0.5 ms |
+| 4,096 | 0.25 | 2.4e-07 | 1.1 ms |
+| 4,096 | 0.1 | 1.1e-06 | 2.2 ms |
+
+Strikes 80–120 (9 strikes), damping α = 1.5. Direct integration of the same strikes took 17 ms. One FFT prices the whole strike grid at once.
+<!-- results:heston_fft:end -->
+
+### Heston: Monte Carlo vs Fourier (same model, same parameters)
+
+<!-- results:heston_mc:start -->
+| Time steps | Mean MC price | Std. error of mean | Bias (MC − Fourier) | Bias in SEs | Run time per run |
+|---:|---:|---:|---:|---:|---:|
+| 10 | 10.1861 | 0.0034 | +0.1306 | 38.2 | 0.12 s |
+| 25 | 10.0866 | 0.0055 | +0.0311 | 5.7 | 0.29 s |
+| 50 | 10.0724 | 0.0030 | +0.0170 | 5.6 | 0.53 s |
+| 100 | 10.0683 | 0.0048 | +0.0128 | 2.7 | 1.13 s |
+| 200 | 10.0586 | 0.0037 | +0.0031 | 0.8 | 1.89 s |
+
+ATM call, Fourier reference price **10.0555**. Each row averages 10 independent runs of 400,000 antithetic paths (full-truncation Euler). The bias shrinks as the time step falls; with few steps it is many times the statistical error, which a single run's confidence interval would not reveal.
+<!-- results:heston_mc:end -->
 
 ## Methods
 
-A summary; full derivations are in the [walkthrough notebooks](#walkthrough-notebooks).
+A summary; the derivations are worked through step by step in the
+[walkthrough notebooks](#walkthrough-notebooks).
 
 **Risk-neutral valuation.** A European option is worth its discounted expected payoff under the
 risk-neutral measure $\mathbb{Q}$:
@@ -86,9 +120,26 @@ $$dS_t = (r-q)S_t\,dt + \sqrt{v_t}\,S_t\,dW^S_t, \qquad
 dv_t = \kappa(\theta - v_t)\,dt + \xi\sqrt{v_t}\,dW^v_t, \qquad
 d\langle W^S, W^v\rangle_t = \rho\,dt.$$
 
-Its characteristic function is known in closed form, which allows Fourier (Carr–Madan FFT)
-pricing across a whole strike grid at once. Monte Carlo requires time discretisation and therefore
-introduces a bias in addition to statistical error.
+Its characteristic function $\varphi(u) = \mathbb{E}^{\mathbb{Q}}[e^{iu\ln S_T}]$ is known in
+closed form. It is coded in the "little Heston trap" form (Albrecher et al., 2007), which avoids the
+branch-cut discontinuity of Heston's original formula at long maturities.
+
+**Carr–Madan FFT.** The call price as a function of log-strike $k$ is damped by $e^{\alpha k}$ so
+that its Fourier transform exists:
+
+$$\psi(v) = \frac{e^{-rT}\,\varphi\big(v - (\alpha+1)i\big)}{\alpha^2 + \alpha - v^2 + i(2\alpha+1)v},
+\qquad C(k) = \frac{e^{-\alpha k}}{\pi}\int_0^\infty \mathrm{Re}\big[e^{-ivk}\psi(v)\big]\,dv.$$
+
+Discretising the integral with Simpson weights turns it into one FFT that prices $N$ log-strikes
+at once; prices at arbitrary strikes come from cubic interpolation on that grid. As an independent
+check, the same prices are computed by Gil-Pelaez inversion with adaptive quadrature, which uses
+no damping and no FFT grid.
+
+**Heston Monte Carlo.** $S_T$ cannot be sampled exactly, so the variance path is simulated with a
+full-truncation Euler scheme (Lord et al., 2010): $v_t$ may become negative, but
+$v_t^+ = \max(v_t, 0)$ is used in the drift and diffusion. The estimator therefore has two errors:
+statistical error, reported by the standard error, and time-discretisation bias, which the
+standard error does not capture and which is measured against the Fourier price.
 
 ## Validation
 
@@ -100,9 +151,16 @@ How correctness is checked ([`tests/`](tests/), run automatically on every push)
   without antithetic variates.
 - The Monte Carlo standard error scales as $1/\sqrt{n}$.
 - Implied volatility recovers the input volatility to $10^{-8}$.
-- *In progress:* Heston FFT reduces to Black–Scholes as vol-of-vol $\xi \to 0$; FFT agrees with an
-  independent numerical-integration price; Heston Monte Carlo agrees with FFT within its
-  confidence interval.
+- The Heston characteristic function satisfies $\varphi(0) = 1$, the martingale condition
+  $\varphi(-i) = S_0e^{(r-q)T}$ and $\varphi(-u) = \overline{\varphi(u)}$, and stays continuous at
+  long maturities.
+- Heston reduces to Black–Scholes with $\sigma = \sqrt{\theta}$ as vol-of-vol $\xi \to 0$
+  (with $v_0 = \theta$).
+- The Carr–Madan FFT agrees with the direct-integration price to within $10^{-4}$.
+- Heston prices satisfy put–call parity and the no-arbitrage bounds, and negative correlation
+  gives a downward implied-volatility skew.
+- Heston Monte Carlo matches the forward $S_0e^{(r-q)T}$ and agrees with the Fourier price within
+  4 standard errors plus a small allowance for time-discretisation bias.
 
 ## Quick start
 
@@ -122,7 +180,9 @@ src/option_pricing/
   black_scholes.py     closed-form prices and vega
   monte_carlo.py       MC estimator, standard error, confidence interval, antithetic variates
   implied_vol.py       Black–Scholes implied volatility (Brent root-finding)
-  heston.py            Heston model (in progress)
+  heston.py            Heston parameters and characteristic function
+  fourier.py           Carr–Madan FFT and direct-integration (Gil-Pelaez) pricing
+  heston_mc.py         Heston Monte Carlo, full-truncation Euler
 tests/                 correctness tests
 scripts/               make_figures.py: reproduces every figure and table in this README
 notebooks/             walkthrough notebooks: mathematics, code and results
@@ -137,6 +197,10 @@ app.py                 Streamlit demo
 - Confidence intervals rely on the normal approximation (CLT), which is reliable only for
   sufficiently large path counts.
 - Model parameters are illustrative; the models are not yet calibrated to market prices.
+- The FFT prices off-grid strikes by cubic interpolation, and its accuracy depends on the choice
+  of damping $\alpha$, grid size $N$ and spacing $\eta$ (see the table above).
+- Heston Monte Carlo uses a first-order Euler scheme; exact or higher-order schemes (e.g.
+  Andersen's QE scheme) would reduce the time-discretisation bias.
 
 ## References
 
@@ -148,6 +212,8 @@ app.py                 Streamlit demo
   *Journal of Computational Finance*, 2(4).
 - Albrecher, H., Mayer, P., Schoutens, W. & Tistaert, J. (2007). The little Heston trap.
   *Wilmott Magazine*.
+- Lord, R., Koekkoek, R. & van Dijk, D. (2010). A comparison of biased simulation schemes for
+  stochastic volatility models. *Quantitative Finance*, 10(2).
 - Glasserman, P. (2003). *Monte Carlo Methods in Financial Engineering*. Springer.
 
 ## License
