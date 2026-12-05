@@ -3,10 +3,14 @@
 [![CI](https://github.com/horiatimofti/option-pricing-heston-fourier/actions/workflows/ci.yml/badge.svg)](https://github.com/horiatimofti/option-pricing-heston-fourier/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://heston-black-scholes-option-pricing.streamlit.app)
 
 Pricing European options under constant volatility (Black–Scholes) and stochastic volatility
 (Heston), and comparing two numerical methods — **Monte Carlo simulation** and **Fourier
 inversion (Carr–Madan FFT)** — on accuracy, uncertainty and cost.
+
+**[Try the interactive demo](https://heston-black-scholes-option-pricing.streamlit.app)**: prices, Greeks, the Heston implied-volatility smile and
+Monte Carlo convergence, with every model parameter adjustable in the browser.
 
 The central question is not just *what is the price?* but **how accurate is each method, and
 where does it break down?** Two comparisons are kept strictly separate:
@@ -207,6 +211,8 @@ uv run pytest                            # run the tests
 uv run python scripts/make_figures.py    # regenerate all figures and README results
 uv run streamlit run app.py              # launch the interactive demo
 ```
+
+The demo is also hosted on Streamlit Community Cloud: [heston-black-scholes-option-pricing.streamlit.app](https://heston-black-scholes-option-pricing.streamlit.app).
 
 ## Repository layout
 
