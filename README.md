@@ -37,7 +37,7 @@ results.
 | Heston pricing by Carr–Madan FFT | Direct (Gil-Pelaez) integration, Black–Scholes limit, put–call parity |
 | Heston Monte Carlo (full-truncation Euler) | Agreement with the Fourier price within its confidence interval |
 | Greeks: closed form (Black–Scholes), finite differences of the FFT price (Heston), pathwise Monte Carlo delta | Finite differences, call–put relations, Black–Scholes limit, Monte Carlo within its confidence interval |
-| Interactive Streamlit demo | Prices, implied-volatility smile, Monte Carlo uncertainty and convergence |
+| Interactive Streamlit demo | Prices, Greeks, implied-volatility smile, Monte Carlo uncertainty and convergence |
 
 ## Key results
 
