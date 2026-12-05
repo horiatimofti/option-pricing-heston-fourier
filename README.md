@@ -26,6 +26,7 @@ results.
 |---|---|---|
 | 01 | [Black–Scholes: closed form and Monte Carlo](notebooks/01_black_scholes_and_monte_carlo.ipynb) | Risk-neutral valuation, Itô's lemma, the pricing formula, Monte Carlo error, antithetic variates, confidence-interval coverage, implied volatility |
 | 02 | [Heston: stochastic volatility and Fourier pricing](notebooks/02_heston_and_fourier_pricing.ipynb) | The Heston model and Feller condition, the characteristic function and the "little Heston trap", Carr–Madan FFT, checks against Gil-Pelaez integration, Monte Carlo discretisation bias, the implied-volatility smile |
+| 03 | [Greeks: sensitivities and hedging](notebooks/03_greeks_and_hedging.ipynb) | Black–Scholes Greeks and how they vary with spot and maturity, discrete delta hedging, Heston Greeks by finite differences and the choice of bump, the pathwise Monte Carlo delta, Black–Scholes vs Heston Greeks |
 
 ## What is implemented
 
@@ -166,7 +167,7 @@ $S_0$, so $\partial S_T/\partial S_0 = S_T/S_0$ and
 $$\Delta_{\text{call}} = e^{-rT}\,\mathbb{E}\!\left[\mathbf{1}_{\{S_T > K\}}\,\frac{S_T}{S_0}\right],$$
 
 estimated from the same paths as the price and reported with its standard error. Gamma has no
-pathwise estimator, because the derivative of the payoff is a step function.
+pathwise estimator, because the derivative of the payoff is a step function. Notebook 03 works through all three methods and a discrete delta-hedging experiment.
 
 ## Validation
 
